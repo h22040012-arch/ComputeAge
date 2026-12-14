@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>算力纪元 · COMPUTE AGE</title>
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="terminal.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="upgrade.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="company.css">
+</head>
+<body>
+<div id="shell">
+<header>
+ <button class="brand flex" data-a="levels" title="选择班次">
+ <svg viewBox="0 0 42 42" width="41" height="41" fill="currentColor"><path d="m2 12 19-10 19 10-19 10zM2 21l5.5-3L21 25l13.5-7 5.5 3-19 10zM2 30l5.5-3L21 34l13.5-7 5.5 3-19 10z"/></svg>
+ <div>算力纪元<small>COMPUTE AGE</small></div>
+ </button>
+ <div id="metrics"></div>
+ <div id="tempo" class="flex"></div>
+ <div id="tools" class="flex"></div>
+</header>
+<main>
+ <section id="scene">
+  <div id="world">
+    <img src="hall.png" draggable="false" alt="北辰智算中心的八个计算分区">
+    <canvas id="lights" width="1536" height="1024"></canvas>
+    <svg viewBox="0 0 1536 1024" preserveAspectRatio="none" id="fabric"></svg>
+    <div id="pins"></div>
+  </div>
+  <div class="shade"></div>
+  <button id="objective" data-a="levels"></button>
+  <div id="views" class="flex glass"></div>
+  <div id="camera" class="flex glass"></div>
+  <div id="guide" class="flex glass"><img src="mei.png" draggable="false" alt="工程师林澈"><div id="advice"></div><button data-a="hideguide" aria-label="关闭向导" title="关闭林澈，可在设置中重新开启">×</button></div>
+  <button id="call" class="glass" data-a="showguide" title="开启工程师向导">开启向导</button>
+  <div id="firm"></div>
+  <div id="toast" role="status"></div>
+ </section>
+ <nav id="nav"></nav>
+</main>
+<aside>
+ <div class="queuehead flex" id="qhead"></div>
+ <div class="filters flex" id="tabs"></div>
+ <div id="jobs"></div>
+ <section id="dispatch"></section>
+</aside>
+</div>
+<dialog id="dialog"><div class="flex" id="caption"></div><div id="content"></div></dialog>
+<script src="sim.js"></script>
+<script src="company.js"></script>
+<script src="lm-builtin.js"></script>
+<script src="decoder.js"></script>
+<script src="decoder-ui.js"></script>
+<script src="studio.js"></script>
+<script src="lab.js"></script>
+<script src="terminal.js"></script>
+<script src="icons.js"></script>
+<script src="main.js"></script>
+<script src="screens.js"></script>
+<script src="review.js"></script>
+<script src="academy.js"></script>
+<script src="map.js"></script>
+</body></html>

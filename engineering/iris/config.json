@@ -1,0 +1,8 @@
+{
+  "learning_rate": 0.12,
+  "batch_size": 16,
+  "epochs": 120,
+  "l2": 0.001,
+  "seed": 42,
+  "validation_fraction": 0.2
+}

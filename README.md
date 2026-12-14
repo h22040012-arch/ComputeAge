@@ -1,2 +1,76 @@
-# ComputeAge
-算力纪元 · AI 数据中心经营与 GPU 集群调度实训游戏，含 Windows 体验版、源码与模型工程实验。
+# 算力纪元 · Compute Age
+
+一款以 AI 数据中心运营为题材的经营与工程实训游戏。接管 10,240 张 GPU 的训练集群，调度作业，处理故障，也可以经营自己的云算力公司。
+
+**[下载 Windows x64 版 0.2](releases/0.2/ComputeAge-0.2-Windows-x64.zip)**　·　[工程实践手册](GUIDE.md)　·　[快速上手](README.txt)　·　[开发与发行说明](docs/0.1-development.md)
+
+![算力纪元机房](docs/images/cluster.png)
+
+## 开始游戏
+
+下载 Windows 压缩包，完整解压后运行 `ComputeAge-02/ComputeAge.exe`。适用于 Windows 10 / 11 x64，依赖 .NET Framework 4.6.2+ 和 Edge WebView2 Runtime。体验版未签名。桌面程序与浏览器版分开保存进度，0.1 的存档也会保留。
+
+| 入口 | 可以做什么 |
+| --- | --- |
+| B 公司经营 | 在算力出租与按量推理间分配自有设备，招聘工程师，查看现金流 |
+| G 显卡商店 | 比较 NVIDIA DGX H100、B200、B300 的配置和采购周期 |
+| T 作业工作台 | 编辑脚本、预检资源，练习 Slurm 排队和故障恢复 |
+| L 模型工程 | 训练分类模型、启动本机推理服务、导入 PyTorch 记录、运行小型 Transformer |
+| M 集群监控 | 检查利用率、通信和功率，安排迁移与维修 |
+
+托管集群与商业收益使用模拟数据。分类训练和推理使用本机 CPU。微型 Transformer 附有真实权重、训练记录、检查点恢复脚本和复现说明。首次打开游戏可以跟随工程师林澈完成派单，也可以随时关闭提示。
+
+![模型工程实验室](docs/images/transformer.png)
+
+## 版本归档
+
+| 版本 | 可执行程序 | 源码 | 截图 |
+| --- | --- | --- | --- |
+| 0.2 | [Windows x64](releases/0.2/ComputeAge-0.2-Windows-x64.zip) | [源码包](releases/0.2/ComputeAge-0.2-Source.zip) | [机房](docs/images/cluster.png) · [显卡商店](docs/images/shop.png) · [训练](docs/images/transformer.png) |
+| 0.1 | [Windows x64](releases/0.1/ComputeAge-Windows-x64.zip) | [源码包](releases/0.1/ComputeAge-Source.zip) | [机房](docs/images/cluster-0.1.png) · [实验室](docs/images/lab-0.1.png) |
+
+[下载包 SHA-256 校验值](releases/SHA256SUMS.txt)　·　[WebView2 许可](docs/WebView2-LICENSE.txt)　·　[第三方通知](docs/WebView2-NOTICE.txt)　·　[数据与模型说明](game/studio.md)
+
+## 源码与构建
+
+完整玩法、参数、运行样例、第三方来源与美术记录见本目录 `GUIDE.md`。不需要构建工具即可直接用新版 Chrome 或 Edge 打开 `game/index.html`。Win32 桌面端提供全屏、文件保存和本机分类推理服务。
+
+### 目录
+
+- `game/sim.js` 调度数值与队列。`terminal.js` 解析有限的 Slurm 模板。`screens.js` 使用同一份估算结果说明显存与通信。
+- `game/main.js`、`map.js`、`screens.js`、`review.js` 管理场景、班次和存档。`academy.js` 包含工程案例与林澈的引导。
+- `game/company.js` 负责硬件、计价、采购交付、账本与雇员。硬件参数和经营系数分别查阅 `GUIDE.md`。
+- `game/studio.js` 同时提供模型工程 UI、Node.js 训练与独立 HTTP 服务。`game/lab.js` 为神经网络入门实验。
+- `game/decoder.js` 实现权重校验、日志解析和增量解码，`decoder-ui.js` 提供交互，`lm-builtin.js` 内嵌 `engineering/lm/decoder.json` 供离线读取。
+- `engineering` 附真实训练脚本与制品。`native` 为桌面端源码。`tests` 含模拟器、训练、HTTP 契约、浏览器交互及跨实现测试。
+
+### 构建 Windows 版
+
+在源码根目录运行 PowerShell。首次构建从 NuGet 获取固定版本的 WebView2 SDK，详见 `native/README.md`。使用新的空输出目录。
+
+```powershell
+.\native\build.ps1 -Test
+New-Item -ItemType Directory release
+Copy-Item native/dist/* release/
+Copy-Item game,engineering -Destination release -Recurse
+Copy-Item README.txt,GUIDE.md -Destination release
+.\release\ComputeAge.exe
+```
+
+`native/realcheck/run.ps1` 在构建完成后可选执行。它直接调用 `native/dist` 的程序和 DLL，并复制 `game` 到新的独立测试目录。它会在测试存档启动程序两次，导出样例、检查临时本地 HTTP 端口、关闭服务、验证存档与小模型输出，结果保存在生成的 run- 开头的目录。测试用文件选择器把文件直接写到该目录。游戏正常运行的导出动作会弹出保存对话框。
+
+### 运行测试
+
+使用 Node.js 24 测试。前两项没有额外依赖。后四项用 Playwright 和已安装的 Chrome，在源码副本中可以用 npm 安装测试依赖。
+
+```powershell
+node tests/sim-test.js
+node tests/studio-test.js
+npm install --no-save playwright
+node tests/company-test.js
+node tests/terminal-test.js
+node tests/v2test.js
+node tests/decoder-test.js
+```
+
+激活独立 Python 环境后可用 `python engineering/run_cpu.py` 进行本机 DDP 验证。训练小型 Transformer 及恢复步骤见手册。用新制品替换游戏中的默认示例前，请一并更新测试、手册及示例数据，核对序列长度、层数、参数名与词表。

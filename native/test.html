@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Compute Age offline host test</title>
+<script type="module">
+try {
+    const file = await (await fetch('asset.txt')).text();
+    const storage = Number(localStorage.getItem('run') || 0) + 1;
+    localStorage.setItem('run', storage);
+    const ctx = new OfflineAudioContext(1, 4410, 44100);
+    const osc = ctx.createOscillator();
+    osc.connect(ctx.destination);
+    osc.start();
+    const audio = await ctx.startRendering();
+    const passed = audio.getChannelData(0).some(v => Math.abs(v) > .5);
+    window.chrome.webview.postMessage([location.origin, file, storage, passed].join(' '));
+} catch (err) {
+    window.chrome.webview.postMessage('Error ' + err);
+}
+</script>
