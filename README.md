@@ -31,6 +31,21 @@
 
 [下载包 SHA-256 校验值](releases/SHA256SUMS.txt)　·　[WebView2 许可](docs/WebView2-LICENSE.txt)　·　[第三方通知](docs/WebView2-NOTICE.txt)　·　[数据与模型说明](game/studio.md)
 
+## 换电脑继续开发
+
+首次在另一台电脑上使用 Git 获取完整工程和提交历史。
+
+```sh
+git clone https://github.com/h22040012-arch/ComputeAge.git
+cd ComputeAge
+git status --short --branch
+git log -3 --oneline
+```
+
+已有本地仓库时，先进入该目录检查 `git status`。工作区干净且位于 `main` 时，执行 `git pull --ff-only origin main` 获取最新进度。打开 `game/index.html` 即可预览。`releases/` 里的压缩包保留的是对应版本发布时的内容。
+
+换机前先测试、提交并推送当前改动。可用 `git rev-parse HEAD` 和 `git ls-remote origin refs/heads/main` 核对两边的提交号。若两台电脑都已提交，先用 `git fetch origin` 和 `git log --left-right --oneline HEAD...origin/main` 查看差异，合并并验证后再推送。游戏存档、依赖环境和未提交的本地改动不会通过 Git 自动转移。
+
 ## 源码与构建
 
 完整玩法、参数、运行样例、第三方来源与美术记录见本目录 `GUIDE.md`。不需要构建工具即可直接用新版 Chrome 或 Edge 打开 `game/index.html`。Win32 桌面端提供全屏、文件保存和本机分类推理服务。
