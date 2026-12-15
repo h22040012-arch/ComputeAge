@@ -2,13 +2,13 @@
 
 一款以 AI 数据中心运营为题材的经营与工程实训游戏。接管 10,240 张 GPU 的训练集群，调度作业，处理故障，也可以经营自己的云算力公司。
 
-**[下载 Windows x64 版 0.2](releases/0.2/ComputeAge-0.2-Windows-x64.zip)**　·　[工程实践手册](GUIDE.md)　·　[快速上手](README.txt)　·　[开发与发行说明](docs/0.1-development.md)
+**[下载 Windows x64 版 0.3](https://github.com/h22040012-arch/ComputeAge/raw/refs/heads/main/releases/0.3/ComputeAge-0.3-Windows-x64.zip)**　·　[工程实践手册](GUIDE.md)　·　[快速上手](README.txt)　·　[开发与发行说明](docs/0.1-development.md)
 
-![算力纪元机房](docs/images/cluster.png)
+![工程实训](docs/images/field-0.3.png)
 
 ## 开始游戏
 
-下载 Windows 压缩包，完整解压后运行 `ComputeAge-02/ComputeAge.exe`。适用于 Windows 10 / 11 x64，依赖 .NET Framework 4.6.2+ 和 Edge WebView2 Runtime。体验版未签名。桌面程序与浏览器版分开保存进度，0.1 的存档也会保留。
+下载 Windows 压缩包，完整解压后运行 `ComputeAge-03/ComputeAge.exe`。适用于 Windows 10 / 11 x64，依赖 .NET Framework 4.6.2+ 和 Edge WebView2 Runtime。体验版未签名。桌面程序与浏览器版分开保存进度，0.1 的存档也会保留。
 
 | 入口 | 可以做什么 |
 | --- | --- |
@@ -27,6 +27,7 @@
 
 | 版本 | 可执行程序 | 源码 | 截图 |
 | --- | --- | --- | --- |
+| 0.3 | [Windows x64](releases/0.3/ComputeAge-0.3-Windows-x64.zip) | [源码包](releases/0.3/ComputeAge-0.3-Source.zip) | [实训](docs/images/field-0.3.png) · [商店](docs/images/shop-0.3.png) |
 | 0.2 | [Windows x64](releases/0.2/ComputeAge-0.2-Windows-x64.zip) | [源码包](releases/0.2/ComputeAge-0.2-Source.zip) | [机房](docs/images/cluster.png) · [显卡商店](docs/images/shop.png) · [训练](docs/images/transformer.png) |
 | 0.1 | [Windows x64](releases/0.1/ComputeAge-Windows-x64.zip) | [源码包](releases/0.1/ComputeAge-Source.zip) | [机房](docs/images/cluster-0.1.png) · [实验室](docs/images/lab-0.1.png) |
 
@@ -60,6 +61,12 @@ git log -3 --oneline
 - `game/decoder.js` 实现权重校验、日志解析和增量解码，`decoder-ui.js` 提供交互，`lm-builtin.js` 内嵌 `engineering/lm/decoder.json` 供离线读取。
 - `engineering` 附真实训练脚本与制品。`native` 为桌面端源码。`tests` 含模拟器、训练、HTTP 契约、浏览器交互及跨实现测试。
 
+### 快速接续
+
+拉取后运行 `node tools/dev.cjs --status`，一次查看当前进度和模块位置。修改后用 `node tools/dev.cjs --plan` 查看将运行哪些测试，用 `node tools/dev.cjs` 执行。范围包含已暂存、未暂存和未跟踪的源文件。未知模块默认全测，纯文档无需游戏回归。工具不会执行 Git 写操作。
+
+版本发布前运行 `node tools/dev.cjs --all`。审核并暂存项目文件后，在 Git 工作目录执行 `.\tools\package.ps1 -OutDir .\release\build`。脚本从桌面程序集版本取版本号，运行启动器检查，从已跟踪的工程文件生成 Windows 与源码压缩包，逐文件验证 SHA-256。输出目录中已有同名文件时停止。源码包省略旧归档和网页展示截图。桌面服务、存档恢复的额外检查见下方。
+
 ### 构建 Windows 版
 
 在源码根目录运行 PowerShell。首次构建从 NuGet 获取固定版本的 WebView2 SDK，详见 `native/README.md`。使用新的空输出目录。
@@ -77,7 +84,7 @@ Copy-Item README.txt,GUIDE.md -Destination release
 
 ### 运行测试
 
-使用 Node.js 24 测试。前两项没有额外依赖。后四项用 Playwright 和已安装的 Chrome，在源码副本中可以用 npm 安装测试依赖。
+使用 Node.js 24 测试。前两项没有额外依赖。后五项用 Playwright 和已安装的 Chrome，在源码副本中可以用 npm 安装测试依赖。
 
 ```powershell
 node tests/sim-test.js

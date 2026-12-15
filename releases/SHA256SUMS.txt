@@ -1,3 +1,5 @@
+eb97fcca7b12d981b8acf9ebd04022e0ede6a549006a5a9e82de6cb43e8d0a88  0.3/ComputeAge-0.3-Source.zip
+56b5f5e56193e92786fd26eb3a49c91843018df76fde142ca8305fdff470fbcb  0.3/ComputeAge-0.3-Windows-x64.zip
 c84800120d67965c1b8d81ffa4b9f2e75aed9a3b88594be03e56d9fb712dded1  0.2/ComputeAge-0.2-Source.zip
 77ec18f8a9e5bae98db618c4ef4e9651e8ef885f0421a2685a921bdd744c1254  0.2/ComputeAge-0.2-Windows-x64.zip
 04661e3ca3101f8a76c0163824f04af84a45373544e44c81b2e6bd2ff66b1148  0.1/ComputeAge-Source.zip
