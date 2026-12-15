@@ -1,5 +1,6 @@
 'use strict';
 const panelNames={
+ field:['book','工程实训 · 故障工单',1110],sizing:['chip','单卡容量规划',1110],
  pod:['chip','分区详情',740],monitor:['monitor','集群监控',930],logs:['log','事件日志',700],
  details:['tune','高级设置',790],help:['book','操作手册',810],lab:['lab','训练实验室',1000],
  script:['terminal','集群作业工作台',1100],term:['terminal','集群作业工作台',1100],studio:['lab','模型工程实验室',1100],academy:['book','工程案例实训',1020],company:['layers','公司经营',1140],shop:['layers','公司经营',1140],team:['layers','公司经营',1140],cloud:['layers','公司经营',1140],api:['layers','公司经营',1140],settings:['gear','游戏设置',535],levels:['layers','选择班次',810],
@@ -30,12 +31,13 @@ function show(which,n){
  h.scrollTop=0;
  const j=active(),st=Sim.stats(s);
  switch(which){
+ case 'field':case 'sizing':cleanModal=mountField(h,which==='sizing'?n:null);break;
  case 'lab':cleanModal=mountLab(h);break;
  case 'term':case 'script':cleanModal=mountTerminal(h,s,{id:selected,gpus,policy,pref,cp,mode:which==='script'?'script':'shell',onChange:()=>{trackStep('terminal');save();}});break;
  case 'studio':cleanModal=mountStudio(h);break;
  case 'academy':course(Number.isInteger(n)?n:0);break;
  case 'company':case 'shop':case 'team':case 'cloud':case 'api':
- cleanModal=Company.mount(h,career.company,{save,tab:which==='company'?'overview':which});break;
+ cleanModal=Company.mount(h,career.company,{save,tab:which==='company'?'overview':which,sku:which==='shop'&&Number.isInteger(n)?n:0});break;
  case 'details':details(h,j);break;
  case 'bench':benchmark(h);break;
  case 'review':review(h);break;

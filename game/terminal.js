@@ -366,7 +366,7 @@ if __name__ == "__main__":
       if(!txt){
         if(mode==='script'&&tab==='python') txt='这是 10 步合成数据训练。PyTorch 2.x 可在 CPU 上用 torchrun --standalone --nproc-per-node=2 train.py --cpu 验证。';
         else if(mode==='script'&&tab==='sample') txt='先把双机脚本和 train.py 放到共享目录。示例需 Linux、Slurm、每机 8 张 GPU、可用的 CUDA 版 PyTorch 和 NCCL。';
-        else if(mode==='script'&&lastResult&&!lastResult.ok)txt='点右侧诊断定位问题，按提示修改后再预检。排错练习会保留上一份草稿，可以随时还原。';
+        else if(mode==='script'&&lastResult&&!lastResult.ok)txt='第 '+lastResult.line+' 行 · '+lastResult.error+' 修改后再预检。';
         else if(j.status==='pending')txt='作业已进入 Slurm 资源队列。关闭工作台推进时间，空位足够时自动启动。需要改配置，可以先撤回等待。';
         else if(j.status==='running')txt='运行中。到命令行查看分配和日志，关闭工作台后推进时间，再回来对照已保存的进度。';
         else if(mode==='shell')txt='squeue 只显示已提交的活动作业。先用 sbatch --test-only 核对申请，再去掉 --test-only 提交。可输入 help 查看命令。';
@@ -502,8 +502,8 @@ if __name__ == "__main__":
       if(!t.ok)return fail('模板检查 · 第 '+t.line+' 行 '+t.error);
       const p=Sim.preview(s,j.id,t.gpus,...strategy(j));
       if(!p.ok&&!p.waitable)return fail(p.reason);
-      if(o.test)return write('[SIM] 模板通过 · '+t.nodes+' 节点 × 8 GPU · '+
-        (p.waitable?'需等待资源，启动时间未知。':clock(s.minute)+' 可启动，预计 '+clock(s.minute+p.eta)+' 交付。')+'\n未提交作业。真实 --test-only 不检查训练代码。','hpc-ok');
+      if(o.test){hint('已核对 '+t.nodes+' 台主机 × 8 个进程。去掉 --test-only 提交同一脚本，再用 squeue 核对状态。预检不能证明训练代码可运行。');return write('[SIM] 模板通过 · '+t.nodes+' 节点 × 8 GPU · '+
+        (p.waitable?'需等待资源，启动时间未知。':clock(s.minute)+' 可启动，预计 '+clock(s.minute+p.eta)+' 交付。')+'\n未提交作业。真实 --test-only 不检查训练代码。','hpc-ok');}
       const text=editNodes(script(j),t.nodes);
       const error=(Sim.submit||Sim.start)(s,j.id,t.gpus,...strategy(j));
       if(error)return fail(error);

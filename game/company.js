@@ -2,16 +2,20 @@
 
 'use strict';
 // All balances and bills are integer US cents. All game time advances on demand.
-const machines = [
- {id:'H100',arch:'Hopper',cpu:'8480C',mem:80,net:400,kW:10.2,ru:8,price:22000000,lead:2,hr:399,rph:3800},
- {id:'B200',arch:'Blackwell',cpu:'8570',mem:180,net:400,kW:14.3,ru:10,price:36000000,lead:4,hr:929,rph:8200},
- {id:'B300',arch:'Blackwell Ultra',cpu:'6776P',mem:288,net:800,kW:15,ru:10,price:49000000,lead:6,hr:1149,rph:11600}
-];
+const catalog=window.GameGPU,machines=catalog.items;
+const allocated=(m,n,ratio)=>m.rph?Math.floor(n*m.cards*ratio/2):0;
+const defaults=()=>({text:'',brand:'all',group:'all',sort:'default',kind:'all',mem:0});
+function upgrade(c){
+ if(c.version===2&&c.stock.length===machines.length&&c.ai.length===machines.length)return c;
+ c.stock=machines.map((_,i)=>c.stock[i]||0);
+ c.ai=machines.map((m,i)=>m.rph?Math.min(c.ai[i]||0,c.stock[i]*m.cards):0);
+ c.version=2;return c;
+}
 const engineers = [
  {name:'陈映',role:'推理工程师',badge:'api',wage:15000,skill:'连续批处理',effect:'每卡 API 吞吐 +28%',note:'请求量超过产能时，能从同一批卡接下更多订单。'},
  {name:'周启',role:'云平台工程师',badge:'cloud',wage:13000,skill:'弹性调度',effect:'可出租时间 94% → 99%',note:'加快镜像切换和实例回收，同时增加 20% 的云租需求。'},
  {name:'许南',role:'解决方案工程师',badge:'team',wage:18000,skill:'企业接入',effect:'API 客户需求 +45%',note:'对接企业知识库和客服系统，适合推理卡有富余的团队。'},
- {name:'陆遥',role:'机房工程师',badge:'bolt',wage:10000,skill:'冷通道封闭',effect:'机房 PUE 1.35 → 1.15',note:'降低制冷耗电，协调托管合同，让每台日租减少 15 美元。'}
+ {name:'陆遥',role:'机房工程师',badge:'bolt',wage:10000,skill:'冷通道封闭',effect:'机房 PUE 1.35 → 1.15',note:'降低制冷耗电，协调托管合同，让机位费下降约 39%。'}
 ];
 const bonus=[1200000,2200000,3600000], start=23800000, MAX=1250;
 const plans=['引流价','标准价','高价'], mult=[.8,1,1.25], demand=[1.65,1,.50];
@@ -19,11 +23,11 @@ const tabs={overview:'公司总览',cloud:'云算力出租',api:'AI 服务',shop
 const keys=['hours','calls','cloud','api','power','wages','rent','net','wh','input','output'];
 const blank=()=>Object.fromEntries(keys.map(x=>[x,0]));
 const sum=a=>a.reduce((x,y)=>x+y,0);
-const gpu=c=>sum(c.stock)*8;
+const gpu=c=>sum(c.stock.map((n,i)=>n*machines[i].cards));
 const total=c=>sum(c.stock)+sum(c.orders.map(x=>x.count));
 const wage=c=>sum(engineers.map((e,i)=>+c.hired[i]*e.wage));
 function create(){
- return {version:1,day:1,cents:start,stock:[1,0,0],ai:[3,0,0],orders:[],hired:[false,false,false,false],
+ return {version:2,day:1,cents:start,stock:machines.map((_,i)=>i?0:1),ai:machines.map((_,i)=>i?0:3),orders:[],hired:[false,false,false,false],
   cloud:1,api:1,rewards:[false,false,false],turnover:0,net:0,paid:0,grants:0,
   log:[{day:1,title:'创立公司 · 自有 DGX H100 × 1',amount:start,balance:start}],history:[]};
 }
@@ -43,15 +47,15 @@ function award(c,level){
 function quote(c){
  const q=blank(), d=c.day;
  const [inference,ops,sales,facility]=c.hired;
- q.nodes=sum(c.stock);q.gpus=q.nodes*8;q.ai=sum(c.ai);q.pue=facility?1.15:1.35;
+ q.nodes=sum(c.stock);q.gpus=gpu(c);q.ai=sum(c.ai);q.pue=facility?1.15:1.35;
  q.disc=mult[c.cloud];q.inRate=Math.round(40*mult[c.api]);q.outRate=3*q.inRate;
  // Repeat customers are acquired with completed work only.
  q.market=1+Math.pow(c.turnover/19000000,.76)*.90;
  q.capacity=0;q.rentalCap=0;q.requests=0;
  q.items=machines.map((m,i)=>{
-  const count=c.stock[i]*8, ai=c.ai[i], cloud=count-ai;
+  const count=(c.stock[i]||0)*m.cards, ai=m.rph?Math.min(c.ai[i]||0,count):0, cloud=count-ai;
   const maxH=Math.floor(cloud*24*(ops?.99:.94)), rate=Math.round(m.hr*q.disc);
-  const bids=Math.round(Math.max([154,143,128][i]*q.market,count*5)*(1+.13*Math.sin(d*.34+i)+.08*Math.cos(d*.067+i))*demand[c.cloud]*(ops?1.2:1));
+  const bids=Math.round(Math.max(m.bids*q.market,count*5)*(1+.13*Math.sin(d*.34+i)+.08*Math.cos(d*.067+i))*demand[c.cloud]*(ops?1.2:1));
   const hours=Math.min(maxH,bids), calls=Math.floor(ai*m.rph*(inference?1.28:1)*24*.96);
   q.hours+=hours;q.cloud+=hours*rate;q.capacity+=calls;q.rentalCap+=maxH;
   if(count)q.requests+=bids;
@@ -65,11 +69,11 @@ function quote(c){
  q.load=(q.hours/24+q.ai*apiUse)/q.gpus;
  q.items.forEach((item,i)=>{
   const used=item.hours/24+item.ai*apiUse;
-  const avg=machines[i].kW*(item.count*.18+used*.72)/8;
+  const avg=machines[i].kW*(item.count*.18+used*.72)/machines[i].cards;
   q.wh+=Math.round(avg*24000*q.pue);
  });
  q.power=Math.round(q.wh*12/1000);
- q.rent=q.nodes*(facility?2300:3800);
+ q.rent=sum(c.stock.map((n,i)=>n*Math.round(machines[i].fee*(facility?23/38:1))));
  q.wages=wage(c);
  q.net=q.cloud+q.api-q.power-q.rent-q.wages;
  return q;
@@ -98,11 +102,11 @@ function advance(c,n){
 }
 function purchase(c,i,count,ai){
  const m=machines[i];
- if(!m||!Number.isInteger(i)||!Number.isInteger(count)||count<1||count>MAX-total(c)||!Number.isInteger(ai)||ai<0||ai>count*8||m.price*count>c.cents)return false;
+ if(!m||!Number.isInteger(i)||!Number.isInteger(count)||count<1||count>MAX-total(c)||!Number.isInteger(ai)||ai<0||ai>count*m.cards||(!m.rph&&ai>0)||m.price*count>c.cents)return false;
  const due=c.day+m.lead, same=c.orders.find(o=>o.due===due&&o.i===i);
  if(same){same.count+=count;same.ai+=ai}else c.orders.push({due,i,count,ai});
  c.paid+=count*m.price;
- entry(c,`采购 DGX ${m.id} × ${count} · D${due} 上架`,-m.price*count);
+ entry(c,`采购 ${m.label} × ${count} · D${due} 上架`,-m.price*count);
  return true;
 }
 function recruit(c,i,on){
@@ -147,7 +151,7 @@ function guide(c,q,t){
   overview: c.day===1?'我们已有一台 8 卡 H100。先点「推进 30 天」收款，再去显卡商店扩容。两项业务共用这 8 张卡，随时可以改分配。':
     c.orders.length?'设备到货当天自动上架。订单指定的卡数会分给 AI，其他卡会出租。可在两项业务里重新分配。':
     q.net<0?'工资和机房托管按天支付。看一看财务账本，精简团队，或把闲卡调到订单多的业务。':'公司只在你推进日期时结算。对照两项业务的需求调价，再用结余采购新节点。受托班次只发一次通关奖金。',
-  shop:'这里按 8 卡整机采购。下单立即扣款，交付后自动上架。先比每卡租金和推理产能，再决定把新卡分给哪项业务。',
+  shop:'先按场景筛选，再核对每台有几张卡。单卡显存决定单副本能否装下，点击「显存试算」计算实际预算。',
   team:'先看「日净额变化」，这里已经扣除了日薪。推理产能不足和客户订单不足，要找不同的工程师。',
   cloud:'出租一张卡一小时就是一个卡时。看各型号的订单和可租卡时，供不应求时可以提价，空闲太多时试试降价。',
   api:'客户使用我们的模型，每次请求分别计收输入和输出费用。客户多就加推理卡，算力有余就降价争取更多请求。',
@@ -190,7 +194,7 @@ function overview(c,q){
  ${btn('tab:cloud',`<i></i>云算力出租 <b>${countLabel(q.gpus-q.ai)}</b>${svg('go',14)}`,'co-jump')}
  ${btn('tab:api',`<i></i>AI 推理服务 <b>${countLabel(q.ai)}</b>${svg('go',14)}`,'co-jump')}
  </div></div>
- <div class="co-racklist">${machines.map((m,i)=>line(`DGX ${m.id}`,c.stock[i]?`${num(c.stock[i])} 台 · ${num(c.stock[i]*8)} 卡`:'未部署',c.stock[i]?'':'co-dim')).join('')}</div>
+ <div class="co-racklist">${machines.map((m,i)=>c.stock[i]?line(m.label,num(c.stock[i])+' 台 · '+num(c.stock[i]*m.cards)+' 卡'):'').join('')}</div>
  </div>
  <div class="co-panel">
  ${title('今日收支预估',tab('ledger','账本'))}${profit(q)}
@@ -210,15 +214,15 @@ function allocations(c,q){
  return `<div class="co-panel">
  ${title('分配在线卡',`<span>${countLabel(q.gpus)} · 互斥分配</span>`)}
  <div class="co-row co-labels"><b class="co-blue">${svg('cloud')} 出租 ${q.gpus-q.ai}</b><b class="co-win">推理 ${q.ai} ${svg('api')}</b></div>
- ${q.items.map((it,i)=>!it.count?'':`<div class="co-mix">
- <div><b>${machines[i].id}</b><span>${countLabel(it.count)}</span></div>
+ <div class="co-mixes">${q.items.map((it,i)=>!it.count?'':`<div class="co-mix">
+ <div><b>${machines[i].id}</b><span>${countLabel(it.count)}${machines[i].rph?'':' · 仅租'}</span></div>
  ${btn('alloc:'+i+':-1','−','co-square',!it.ai,`aria-label="少分一张 ${machines[i].id} 给 AI"`)}
- <div class="co-slider"><input type="range" data-co-range="${i}" aria-label="${machines[i].id} 推理卡数" min="0" max="${it.count}" step="1" value="${it.ai}" style="--pct:${it.ai*100/it.count}%">
+ <div class="co-slider"><input type="range" data-co-range="${i}" aria-label="${machines[i].id} 推理卡数" min="0" max="${it.count}" ${machines[i].rph?'':'disabled'} step="1" value="${it.ai}" style="--pct:${it.ai*100/it.count}%">
  <div class="co-row"><b class="co-blue">${it.cloud}</b><b class="co-win">${it.ai}</b></div></div>
- ${btn('alloc:'+i+':1','+','co-square',it.ai===it.count,`aria-label="多分一张 ${machines[i].id} 给 AI"`)}
+ ${btn('alloc:'+i+':1','+','co-square',!machines[i].rph||it.ai===it.count,`aria-label="多分一张 ${machines[i].id} 给 AI"`)}
  </div>`).join('')}
- <div class="co-actions co-stretch">${['全部出租','各半','全部推理'].map((v,i)=>btn('split:'+i,v)).join('')}</div>
- <div class="co-foot">向右拖动，把出租卡转给 AI。松开即更新预估。</div>
+ </div><div class="co-actions co-stretch">${['全部出租','可用卡各半','可用卡推理'].map((v,i)=>btn('split:'+i,v)).join('')}</div>
+ <div class="co-foot">32B FP16 按单卡部署。显存不够的卡会保留出租。</div>
  </div>`;
 }
 function services(c,q,t){
@@ -230,7 +234,7 @@ function services(c,q,t){
  ${title(cloud?'按 GPU 卡时计费':'自研模型 · 星澜 32B',`<span>今日预计收入　<b class="${cloud?'co-blue':'co-win'}">${money(fee)}</b></span>`)}
  <div class="co-actions co-stretch">${rates}</div>
  ${cloud?`<div class="co-pricing">${['型号','每卡时','客户需求','可租卡时','计费卡时'].map(x=>`<span>${x}</span>`).join('')}
- ${q.items.map((it,i)=>`<b>${machines[i].id}</b><b>${money(it.rate)}</b><b>${num(it.bids)}</b><b>${num(it.maxH)}</b><b class="${it.hours?'co-blue':'co-dim'}">${num(it.hours)}</b>`).join('')}</div>
+ ${q.items.map((it,i)=>!it.count?'':`<b>${machines[i].id}</b><b>${money(it.rate)}</b><b>${num(it.bids)}</b><b>${num(it.maxH)}</b><b class="${it.hours?'co-blue':'co-dim'}">${num(it.hours)}</b>`).join('')}</div>
  <div class="co-foot">可租时间 ${c.hired[1]?99:94}%　·　各型号独立接单，闲置卡时不收费</div>`:
  `<div class="co-pricing co-token"><span>方向</span><span>美元 / 百万 tokens</span><span>计费 tokens</span><span>应收</span>
  <b>输入</b><b>${money(q.inRate)}</b><b>${num(q.calls*2000)}</b><b class="co-win">${money(q.input)}</b>
@@ -242,35 +246,78 @@ function services(c,q,t){
  </div></div>
  <div class="co-note">${svg('trend')}<span>${!cap?'当前没有分配算力。':filled<cap?`还有 ${num(cap-filled)}${unit} 可用，试试降低报价或转移闲卡。`:`已用完产能，另有 ${num(needed-filled)}${unit} 未能接单。`}</span>${tab(cloud?'api':'cloud',cloud?'查看 AI 服务':'查看云租')}${tab('team','组建团队')}</div>`;
 }
-function shop(c,q,i,count,ratio,confirming){
- const m=machines[i],cost=m.price*count,short=cost-c.cents,ai=count*ratio*4,full=count>MAX-total(c);
- const orders=c.orders.slice().sort((a,b)=>a.due-b.due);
- const left=MAX-total(c);
- return `<div class="co-shop">
- <div class="co-catalog">${machines.map((s,j)=>btn('model:'+j,`<div>${svg('rack',20)}<strong>DGX ${s.id}</strong>${svg('go',15)}</div>
- <span>${s.arch}　·　${s.ru}U</span><div><b>${money(s.price,0)}</b><span>已购 ${c.stock[j]+sum(orders.filter(o=>o.i===j).map(o=>o.count))}</span></div>`,j===i?'co-picked':'')).join('')}</div>
+function deviceArt(m){
+ const color=m.brand==='AMD'?'#ff957c':m.brand==='Intel'?'#88c8ff':'#84f0cc';
+ const fan=cx=>`<g transform="translate(${cx} 47)"><circle r="30" fill="#071012" stroke="#5a6b72" stroke-width="2"/>
+ ${Array.from({length:11},(_,i)=>`<path transform="rotate(${i*360/11})" d="M-3 -8 Q-17 -23 -6 -28 L-1 -28 Q-8 -19 2 -9Z" fill="url(#blade)"/>`).join('')}<circle r="10" fill="#18242e" stroke="${color}"/><circle r="6" fill="#28353a"/></g>`;
+ const board=m.group===2?`<path fill="url(#shellGPU)" stroke="#788896" d="M11 11H203L214 20V72L201 84H17L10 76Z"/><path fill="${color}" d="M28 11h60l-8 3H21zm112 70h54l6-4h-55z"/>${[48,112,176].map(fan).join('')}`:
+ m.group===1?`<rect x="11" y="12" width="201" height="70" rx="4" fill="url(#shellGPU)" stroke="#758795"/><path d="M13 23H149L120 70H13Z" fill="#10191c"/><path fill="#bda780" d="M13 17H143L136 22H13zm0 54h118l-6 5H13z"/>${fan(176)}`:
+ `<rect x="11" y="13" width="201" height="67" rx="3" fill="url(#shellGPU)" stroke="#68707a"/>${Array.from({length:45},(_,i)=>`<rect x="${16+i*4.22}" y="21" width="2" height="50" fill="#090f14"/>`).join('')}<path fill="${color}" d="M11 18h201v4H11zM11 70h201v3H11z"/>`;
+ return `<svg class="co-gpu-art" viewBox="0 0 225 98" aria-label="显卡外形示意"><defs><linearGradient id="shellGPU" x2=".43" y2="1"><stop stop-color="#626e72"/><stop offset=".48" stop-color="#273238"/><stop offset="1" stop-color="#10171b"/></linearGradient><linearGradient id="blade" x2=".75" y2="1"><stop stop-color="#58676f"/><stop offset=".6" stop-color="#2b373f"/><stop offset="1" stop-color="#141e26"/></linearGradient></defs><path d="M11 3H2v4h5v85h5" fill="#8699a2"/><path d="M22 79v11h18v-4h3v4h88v-11" fill="#bf9a5b"/>${board}</svg>`;
+}
+function matches(c,filter){
+ const text=filter.text.trim().toLowerCase().replace(/[\s-]/g,'');
+ let list=machines.filter(m=>(filter.group==='all'||String(m.group)===filter.group)
+  &&(filter.brand==='all'||m.brand===filter.brand)&&m.mem>=filter.mem
+  &&(filter.kind!=='fit'||m.rph)&&(filter.kind!=='own'||c.stock[m.index]||c.orders.some(o=>o.i===m.index))
+  &&(filter.kind!=='cash'||c.cents>=m.price)
+  &&[m.brand,m.label,m.arch,m.mem+'GB',m.type,m.backend,m.form,m.group===2&&m.brand==='NVIDIA'?'GeForce':''].join(' ').toLowerCase().replace(/[\s-]/g,'').includes(text));
+ if(filter.sort==='mem')list.sort((a,b)=>b.mem-a.mem||a.price/a.cards-b.price/b.cards);
+ if(filter.sort==='price')list.sort((a,b)=>a.price-b.price);
+ if(filter.sort==='rent')list.sort((a,b)=>a.price/a.cards/a.hr-b.price/b.cards/b.hr);
+ return list;
+}
+function filters(f,numFound){
+ const field=(name,label,entries)=>`<select aria-label="${label}" data-filter="${name}">${entries.map(([k,t])=>`<option value="${k}" ${String(f[name])===String(k)?'selected':''}>${t}</option>`).join('')}</select>`;
+ return `<div class="co-filters">
+ <b>${numFound} / ${machines.length} 款</b>
+ <input type="search" autocomplete="off" maxlength="52" aria-label="搜索显卡" placeholder="搜索型号 / 架构 / 显存" data-search>
+ ${field('group','用途',[['all','全部用途'],...catalog.groups.map((t,i)=>[i,t])])}
+ ${field('brand','厂商',[['all','全部厂商'],...['NVIDIA','AMD','Intel'].map(t=>[t,t])])}
+ ${field('mem','最低显存',[0,8,12,16,24,32,48,80,96,128,192,256].map(x=>[x,x?'≥ '+x+' GB':'单卡显存']))}
+ ${field('kind','经营筛选',[['all','全部状态'],['fit','可跑 32B'],['cash','预算内'],['own','已购买']])}
+ ${field('sort','排序',[['default','推荐顺序'],['mem','显存优先'],['price','采购价 ↑'],['rent','满租回本 ↑']])}
+ ${btn('clear','重置','co-link')}</div>`;
+}
+function compare(a,b){
+ const metric=m=>[m.label,m.mem+' GB',m.cards+' 卡',money(m.price/m.cards,0),money(m.hr),num(m.price/m.cards/m.hr,0)+' h',m.rph?'可部署':'显存不足'];
+ const values=metric(a),cur=metric(b);
+ return `<div class="co-compare">${['机型','单卡显存','每台','每卡成本','卡时费','满租毛回本','32B FP16'].map((t,i)=>`<span>${t}<b>${values[i]}</b><b>${cur[i]}</b></span>`).join('')}${btn('pin','移除','co-link')}</div>`;
+}
+function shop(c,q,i,count,ratio,confirming,f,pinned){
+ const list=matches(c,f),m=machines[i],orders=c.orders.slice().sort((a,b)=>a.due-b.due);
+ const top=filters(f,list.length);
+ if(!list.length)return top+`<div class="co-panel co-empty">没有符合条件的设备。降低显存下限或清除筛选后再试。${btn('clear','显示所有机型','co-fill')}</div>`;
+ const cost=m.price*count,short=cost-c.cents,ai=allocated(m,count,ratio),full=count>MAX-total(c);
+ const left=MAX-total(c),ref=machines[pinned],mem=catalog.estimate(m,2,2500);
+ return top+`<div class="co-shop">
+ <div class="co-catalog" aria-label="GPU 型号">${list.map(s=>btn('model:'+s.index,`<div><small class="co-vendor" data-brand="${s.brand}">${s.brand}</small><strong>${s.label}</strong><span>${s.mem} GB</span></div>
+ <div><span>${s.cards} 卡 · ${s.type}</span><b>${money(s.price,0)}</b></div>`,s.index===i?'co-picked':'',false,`aria-pressed="${s.index===i}"`)).join('')}</div>
  <div class="co-panel co-product">
- <div class="co-rack-art"><div><span>NVIDIA</span><strong>DGX ${m.id}</strong></div><small>硬件示意</small></div>
- ${line('GPU 配置',`8 × ${m.id} · 单卡 ${m.mem} GB`)}
- ${line('总显存 / 整机上限',`${num(m.mem*8)} GB / ${m.kW} kW`)}
- ${line('CPU / 内存',`2 × Xeon ${m.cpu} / 2 TB`)}
- ${line('集群网络',`8 × ${m.net} Gb/s`)}
- <div class="co-foot">规格来源　NVIDIA DGX 用户手册</div>
+ <div class="co-rack-art ${m.cards===1?'co-single':''}">${m.cards===1?deviceArt(m):''}<div><span>${m.brand}　/　${catalog.groups[m.group]}</span><strong>${m.label}</strong></div><small>外观示意</small></div>
+ ${line('架构',m.arch)}
+ ${line('显存 / 卡',m.mem+' GB '+m.type)}
+ ${line('交付配置',m.cards+' × GPU · '+m.form)}
+ ${m.cpu?line('整机上限 / 网络',m.kW+' kW · 8 × '+m.net+' Gb/s')+line('CPU / 主存','2 × Xeon '+m.cpu+' / 2 TB'):line('单卡标称功耗',m.w+' W')+line('软件生态',m.backend+' · 需核对版本')}
+ <div class="co-row co-art-actions">${btn('pin',ref?'取消对比':'＋ 加入对比','co-link')}<button class="co-btn co-link" data-a="sizing:${i}">显存试算 ›</button></div>
+ <details class="co-ref"><summary>规格来源与计价口径</summary><span>${m.source}</span>厂商值按所列版本。${m.cpu?'整机上限包含主机。':'节点另计主机，模拟总功率 '+num(m.kW,3)+' kW。'}模拟节点价格含主机，非市场报价。工作站与桌面卡的兼容性、托管及商用授权请按具体环境核验。</details>
  </div>
  <div class="co-panel co-buy">
- ${title(confirming?'核对采购单':'采购整机',`<span>${m.lead} 天交付 · D${c.day+m.lead} 上架</span>`)}
- ${confirming?`${line('设备',`DGX ${m.id} × ${count}`)}${line('上架分配',`出租 ${count*8-ai} / 推理 ${ai}`)}${line('立即支付',money(cost),'co-amber')}${line('支付后余额',money(c.cents-cost))}<div class="co-foot">下单后无法撤销。到货前不计收入和电费，交付日自动上线。</div>
- <div class="co-actions co-stretch">${btn('cancel','取消')}${btn('buy',svg('check')+'确认付款','co-fill',short>0||full)}</div>`:
+ ${title(confirming?'核对采购单':'采购'+m.form,`<span>D${c.day+m.lead} 上架 · ${m.lead} 天</span>`)}
+ ${confirming?`${line('设备',m.label+' × '+count)}${line('上架分配',`出租 ${count*m.cards-ai} / 推理 ${ai}`)}${line('立即支付',money(cost),'co-amber')}${line('支付后余额',money(c.cents-cost))}<div class="co-foot">确认后无法撤销。到货前不计收入和电费，交付日自动上线。</div>
+ <div class="co-actions co-stretch">${btn('cancel','取消') }${btn('buy',svg('check')+'确认付款','co-fill',short>0||full)}</div>`:
  `${line('标准出租价',`${money(m.hr)} / 卡时`)}
- ${line('推理基准产能',`${num(m.rph)} 次 / 卡时`)}
+ ${line('32B 推理',m.rph?num(m.rph)+' 次 / 卡时':'仅支持出租',m.rph?'co-win':'co-amber')}
  <div class="co-row co-qty"><span>采购数量</span>${btn('qty:-1','−','co-square',count<=1)}<b>${count} 台</b>${btn('qty:1','+','co-square',count>=left||count>=32)}</div>
- <div class="co-actions co-stretch">${['全部出租','各半','全部推理'].map((x,k)=>btn('ratio:'+k,x,k===ratio?'co-picked':'')).join('')}</div>
+ <div class="co-actions co-stretch">${['全部出租','各半','全部推理'].map((x,k)=>btn('ratio:'+k,x,k===ratio?'co-picked':'',k>0&&(!m.rph||(k===1&&count*m.cards<2)))).join('')}</div>
+ ${line('交付后','出租 '+(m.cards*count-ai)+' / 推理 '+ai)}
  ${line('应付合计',money(cost,0),'co-amber')}
  ${btn('askbuy',full?'园区机位不足':short>0?'还差 '+money(short):svg('shop')+' 下单采购','co-fill',short>0||full)}
- <div class="co-foot">金额、交期及推理产能均为游戏设定</div>`}
+ <div class="co-foot">${m.rph?'交付和经营数值均为模拟。':'32B 单卡预算缺 '+num(-mem.free,1)+' GiB。可出租或试算更小模型。'}</div>`}
  </div></div>
- <div class="co-note">${svg('rack')}<span>在途 ${sum(orders.map(o=>o.count))} 台　·　剩余机位 ${left} 台</span>${orders.length?'到货后自动上架':tab('cloud','设置云租价格')}</div>
- ${orders.length?`<div class="co-manifest">${orders.map(o=>line(`D${o.due}　DGX ${machines[o.i].id} × ${o.count}`,`出租 ${o.count*8-o.ai} 张　/　推理 ${o.ai} 张`)).join('')}</div>`:''}`;
+ ${ref?ref.index===i?' <div class="co-note">已固定 '+m.label+'。选另一款设备对比单卡成本和满租回本时数。</div>':compare(ref,m):''}
+ <div class="co-note">${svg('rack')}<span>在途 ${sum(orders.map(o=>o.count))} 台　·　剩余机位 ${left} 台　·　所选机型在线 ${c.stock[i]} 台</span>${orders.length?'到货后自动上架':tab('cloud','设置云租价格')}</div>
+ ${orders.length?`<div class="co-manifest">${orders.map(o=>line(`D${o.due}　${machines[o.i].label} × ${o.count}`,`出租 ${o.count*machines[o.i].cards-o.ai} 张　/　推理 ${o.ai} 张`)).join('')}</div>`:''}`;
 }
 function team(c,q,fire){
  return `<div class="co-team">${engineers.map((e,i)=>{
@@ -308,20 +355,58 @@ function ledger(c){
  }).join('')}</div>
  <div class="co-foot">每次推进记一笔，按日累计至美分。创立资金 ${money(start,0)}，加经营净额和奖金，再减采购与入职费，即为现金余额。</div>`;
 }
-function mount(host,c,{save=()=>{},tab:initial='overview'}={}){
+function mount(host,c,{save=()=>{},tab:initial='overview',sku=0}={}){
+ upgrade(c);
  const root=document.createElement('div');
  root.className='co-root';
  host.replaceChildren(root);
  let page=Object.hasOwn(tabs,initial)?initial:'overview',selected=0,count=1,ratio=1,buying=false,fire=-1,notice='',alert=false,dispose=()=>{};
- let lastTab=null;
+ let lastTab=null,filter=defaults(),pinned=-1;
+ function select(i){
+  selected=i;count=1;ratio=machines[i].rph&&machines[i].cards>1?1:0;buying=false;
+ }
+ select(machines[sku]?sku:0);
+ function updateFilter(){
+  const list=matches(c,filter);
+  if(!list.some(m=>m.index===selected))select(list[0]?.index??0);
+  buying=false;notice='';render();
+  const el=root.querySelector('.co-catalog');if(el)el.scrollTop=0;
+ }
+ root.addEventListener('input',e=>{
+  if(!e.target.matches('[data-search]'))return;
+  const pos=e.target.selectionStart;filter.text=e.target.value;updateFilter();
+  const el=root.querySelector('[data-search]');el.focus({preventScroll:true});el.setSelectionRange(pos,pos);
+ });
+ root.addEventListener('change',e=>{
+  const k=e.target.dataset.filter;if(!k)return;
+  filter[k]=e.target.value;updateFilter();
+ });
  function render(){
+  const offset=root.querySelector('.co-catalog')?.scrollTop||0;
   const q=quote(c);
-  const body=page==='overview'?overview(c,q):page==='ledger'?ledger(c):page==='shop'?shop(c,q,selected,count,ratio,buying):page==='team'?team(c,q,fire):services(c,q,page);
-  const t=guide(c,q,page);
+  if(page==='shop'){
+   const l=matches(c,filter);
+   if(l.length&&!l.some(m=>m.index===selected))select(l[0].index);
+  }
+  const body=page==='overview'?overview(c,q):page==='ledger'?ledger(c):page==='shop'?shop(c,q,selected,count,ratio,buying,filter,pinned):page==='team'?team(c,q,fire):services(c,q,page);
+  let t=guide(c,q,page);
+  const m=machines[selected];
+  if(page==='shop'&&matches(c,filter).length){
+   const e=catalog.estimate(m,2,2500);
+   t=buying?'核对采购台数、每台卡数与交付日。付款马上扣除，收入从上架日开始。':
+    !m.rph?m.label+' 单卡可用 '+num(e.usable,1)+' GiB。32B 的 FP16 权重就要 '+num(e.weights,1)+' GiB。多买几台不会自动合并显存，点「显存试算」换小模型。':
+    m.cards===8?'这里一台含 8 卡。32B 单副本预计占 '+num(e.used,1)+' GiB，单卡预算 '+num(e.usable,1)+' GiB。点「加入对比」比较每卡成本，再试算长上下文。':'这台工作站只有一张卡。单卡预算足够装下 32B，先检查可用余量和客户需求，再决定是否转给 AI。';
+  }else if(page==='api'&&q.ai>0)t=q.capacity>q.need?'预计有 '+num(q.capacity-q.need)+' 次推理产能闲置。先调低报价，或转一张卡给出租，观察上方日净额。':'还有 '+num(q.need-q.calls)+' 个请求没接到。增加一张推理卡前，先记下出租收入和日净额，移动后复核是否赚得更多。';
   const focused=document.activeElement;
   const focus=focused&&root.contains(focused)&&focused.matches(':focus-visible')?focused.dataset:null;
   dispose();dispose=()=>{};
   root.innerHTML=toolbar(c,q,page)+`<div class="co-body">${notice?`<div role="status" class="co-toast ${alert?'co-caution':''}">${notice}</div>`:''}${body}</div>`;
+  const search=root.querySelector('[data-search]');if(search)search.value=filter.text;
+  const list=root.querySelector('.co-catalog');if(list){
+   list.scrollTop=offset;
+   const row=list.querySelector('.co-picked');
+   if(row&&page!==lastTab)list.scrollTop=row.offsetTop-list.offsetTop;
+  }
   const bar=root.querySelector('[data-co-mentor]');
   if(typeof window.mentor==='function'){
    const off=window.mentor(bar,t);
@@ -341,15 +426,17 @@ function mount(host,c,{save=()=>{},tab:initial='overview'}={}){
   if(op!=='fire')fire=-1;
   switch(op){
    case 'tab':if(Object.hasOwn(tabs,arg))page=arg;break;
-   case 'model':if(machines[v])selected=v;break;
-   case 'qty':count=Math.max(1,Math.min(32,MAX-total(c),count+v));break;
+   case 'model':if(machines[v])select(v);break;
+   case 'pin':pinned=pinned<0?selected:-1;break;
+   case 'clear':filter=defaults();select(0);updateFilter();return;
+   case 'qty':count=Math.max(1,Math.min(32,MAX-total(c),count+v));if(count===1&&machines[selected].cards===1&&ratio===1)ratio=0;break;
    case 'ratio':ratio=v;break;
    case 'askbuy':buying=true;break;
    case 'buy':
     if(!buying)return;
     buying=false;
-    changed=purchase(c,selected,count,count*ratio*4);
-    if(changed){notice=`已支付 ${money(machines[selected].price*count,0)}　·　${count} 台 DGX ${machines[selected].id} 将在 D${c.day+machines[selected].lead} 自动上架`;count=1;}
+    changed=purchase(c,selected,count,allocated(machines[selected],count,ratio));
+    if(changed){notice=`已支付 ${money(machines[selected].price*count,0)}　·　${count} 台 ${machines[selected].label} 将在 D${c.day+machines[selected].lead} 自动上架`;select(selected);}
     break;
    case 'hire':
     changed=recruit(c,v,true);
@@ -363,10 +450,10 @@ function mount(host,c,{save=()=>{},tab:initial='overview'}={}){
     break;
    case 'alloc':
     if(!machines[v]||!Number.isInteger(Number(diff)))return;
-    c.ai[v]=Math.max(0,Math.min(c.stock[v]*8,c.ai[v]+Number(diff)));changed=true;break;
+    c.ai[v]=Math.max(0,Math.min(machines[v].rph?c.stock[v]*machines[v].cards:0,c.ai[v]+Number(diff)));changed=true;break;
    case 'split':
     if(![0,1,2].includes(v))return;
-    c.ai=c.stock.map(n=>n*4*v);changed=true;break;
+    c.ai=c.stock.map((n,i)=>allocated(machines[i],n,v));changed=true;break;
    case 'rate':
     if(![0,1,2].includes(v)||!['api','cloud'].includes(page))return;
     c[page]=v;changed=true;break;
@@ -397,5 +484,5 @@ function mount(host,c,{save=()=>{},tab:initial='overview'}={}){
  render();
  return ()=>{dispose();root.remove();};
 }
-window.Company=Object.freeze({create,summary,award,mount});
+window.Company=Object.freeze({create,summary,award,mount,upgrade,quote,purchase,advance,recruit});
 })();

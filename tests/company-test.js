@@ -2,8 +2,20 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),path=require('path'),vm=require('vm');
 const src=fs.readFileSync(path.join(__dirname,'../game/company.js'),'utf8');
 const g={window:{}};
-vm.runInNewContext(src.replace('window.Company=Object.freeze({create','window.Company=Object.freeze({advance,recruit,purchase,quote,create'),g);
+const hardware=fs.readFileSync(path.join(__dirname,'../game/hardware.js'),'utf8');
+vm.runInNewContext(hardware,g);
+vm.runInNewContext(src,g);
 const {create,summary,advance,recruit,purchase,quote,award}=g.window.Company;
+for(const m of g.window.GameGPU.items){
+ const account=create();account.cents=1e9;
+ if(!m.rph)assert(!purchase(account,m.index,1,1));
+ assert(purchase(account,m.index,1,m.rph?1:0));
+ advance(account,7);
+ assert.equal(summary(account).gpus,8+m.cards);
+ assert.equal(account.orders.length,0);
+ assert.equal(account.ai[m.index],(m.index===0?3:0)+(m.rph?1:0));
+ assert(Number.isSafeInteger(quote(account).net));
+}
 const c=create(),d=create();
 assert.equal(summary(c).gpus,8);
 assert(!purchase(c,1,1,4));
@@ -45,6 +57,8 @@ console.log('9,000 days',summary(d));
  await page.setContent('<dialog id="dialog" style="width:1140px"><div id="caption">公司经营</div><div id="content"></div></dialog>');
  for(const f of ['game.css','panels.css'])await page.addStyleTag({path:path.join(folder,f)});
  await page.addStyleTag({content:css});
+ await page.addStyleTag({path:path.join(folder,'field.css')});
+ await page.addScriptTag({content:hardware});
  await page.addScriptTag({content:src});
  await page.evaluate(()=>{
   window.c=Company.create();window.saves=0;

@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("算力纪元")]
 [assembly: AssemblyProduct("Compute Age")]
 [assembly: AssemblyDescription("算力纪元   ·   COMPUTE AGE")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 internal static class Program
 {

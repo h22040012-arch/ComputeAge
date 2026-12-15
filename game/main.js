@@ -5,11 +5,12 @@ const pod=i=>'P'+pad(i+1), time=m=>pad(8+Math.floor(m/60))+':'+pad(m%60);
 const put=(id,html)=>{const e=$(id);if(e._render!==html){e.innerHTML=html;e._render=html;}};
 const button=(a,html,cls='',title='',disabled=false)=>`<button data-a="${a}" class="${cls}" title="${title}" ${disabled?'disabled':''}>${html}</button>`;
 const ib=(a,i,title,cls='')=>button(a,icon(i,19),'square '+cls,title);
-const key='computeAge.v2.0';
+const key='computeAge.v3.0';
 let s,career={scores:{},sound:true,hints:true,autostop:true},savable=true;
-try{const cached=JSON.parse(localStorage.getItem(key));if(cached?.s?.jobs){s=cached.s;career=cached.career;}}catch{savable=false;}
+try{const cached=JSON.parse(localStorage.getItem(key)??localStorage.getItem('computeAge.v2.0'));if(cached?.s?.jobs){s=cached.s;career=cached.career;}}catch{savable=false;}
 if(!s)s=Sim.create(1);
 career.company??=Company.create();
+Company.upgrade(career.company);
 career.lessons??={};
 career.mentorTrack??=0;
 let speed=0,lastSpeed=1,tab=0,selected=null,gpus,policy,pref,cp,sortMode=0,mapMode=0,zoom=1,panX=0,panY=0,advance=0;
@@ -199,7 +200,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
  if(dlg.open)return;
- const a={Escape:'settings',Space:'toggle',Digit1:'speed:1',Digit2:'speed:4',Digit3:'speed:12',KeyB:'company',KeyG:'shop',KeyL:'studio',KeyM:'monitor',KeyT:'term',KeyH:'help',KeyJ:'logs',Enter:'deploy'}[e.code];
+ const a={Escape:'settings',Space:'toggle',Digit1:'speed:1',Digit2:'speed:4',Digit3:'speed:12',KeyK:'field',KeyB:'company',KeyG:'shop',KeyL:'studio',KeyM:'monitor',KeyT:'term',KeyH:'help',KeyJ:'logs',Enter:'deploy'}[e.code];
  if(a){if(e.code==='Enter'&&e.target.matches('button:focus-visible')&&e.target.dataset.a==='deploy')return;e.preventDefault();act(a);}
 });
 dlg.addEventListener('cancel',e=>{e.preventDefault();closePanel();});

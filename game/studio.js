@@ -518,6 +518,8 @@ if(isNode){
 }
 
 // Browser console. Only the candidate is cached, and only on explicit request.
+// Field exercises use their own model, without touching the user's active service.
+window.FieldML=Object.freeze({fit:()=>trainModel(iris),validate,infer,parseRequest});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pct=v=>(100*v).toFixed(2)+'%'
 const fp=v=>v.toFixed(4)
@@ -707,8 +709,9 @@ window.mountStudio=function(host){
       const {model:m,n,duplicates}=prepare(s.csv,s.cfg)
       const {train,val,test}=m.split
       div.innerHTML=`<span class="ml-green">✓ ${n} 条 · ${m.features.length} 个特征 · ${m.classes.length} 类</span>　训练 ${train}　验证 ${val}　测试 ${test}<div class="ml-bar"><i style="width:${100*train/n}%"></i><i style="width:${100*val/n}%"></i></div><div class="ml-sub">目标列 ${esc(m.label)}　${duplicates?'有 '+duplicates+' 条重复记录，已和原记录分到同一组。':'无重复输入。'}</div>`
+      window.mentor?.($('.ml-guide'),'先核对 '+m.features.length+' 列输入和末列标签「'+m.label+'」。训练用 '+train+' 条，验证用 '+val+' 条选轮次，最后才用 '+test+' 条做独立测试。'+(duplicates?'重复输入保持同组，避免泄漏。':''))
       return true
-    }catch(e){div.innerHTML='<span class="ml-error">'+esc(e.message)+'</span>';return false}
+    }catch(e){window.mentor?.($('.ml-guide'),'数据预检失败。'+e.message+' 先修正输入，再看划分数量。');div.innerHTML='<span class="ml-error">'+esc(e.message)+'</span>';return false}
   }
   function draw(){
     clearTimeout(timer)
@@ -851,6 +854,7 @@ window.mountStudio=function(host){
             s.reply=compact(response)
           }catch(err){s.stats='请求校验失败';s.reply=compact({error:err.message})}
           $('.ml-response').textContent=s.reply
+          window.mentor?.($('.ml-guide'),JSON.parse(s.reply).error?'校验失败。先检查 features 名称和 FP64，再核对 shape 的行数 × '+s.active.artifact.model.features.length+' 是否等于 data 的元素总数。':'请求已通过。对照版本号，逐行核对类别顺序和概率和，再用已知标签的样本验证预测。')
           $('.ml-report').textContent=s.stats
           $('[data-ml=saveresp]').disabled=false
           break

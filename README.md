@@ -13,7 +13,8 @@
 | 入口 | 可以做什么 |
 | --- | --- |
 | B 公司经营 | 在算力出租与按量推理间分配自有设备，招聘工程师，查看现金流 |
-| G 显卡商店 | 比较 NVIDIA DGX H100、B200、B300 的配置和采购周期 |
+| G 显卡商店 | 筛选和比较 50 款 GPU，按容量试算部署可行性 |
+| K 工程实训 | 练习选卡、训练显存、多机启动、通信排障和接口验收 |
 | T 作业工作台 | 编辑脚本、预检资源，练习 Slurm 排队和故障恢复 |
 | L 模型工程 | 训练分类模型、启动本机推理服务、导入 PyTorch 记录、运行小型 Transformer |
 | M 集群监控 | 检查利用率、通信和功率，安排迁移与维修 |
@@ -85,6 +86,7 @@ npm install --no-save playwright
 node tests/company-test.js
 node tests/terminal-test.js
 node tests/v2test.js
+node tests/field-test.js
 node tests/decoder-test.js
 ```
 

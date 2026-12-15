@@ -111,7 +111,7 @@ surface.addEventListener('pointerup',e=>{
  if(!dragged&&i>=0)act('pod:'+i);
 });
 window.addEventListener('resize',position);
-$('nav').innerHTML=[['company','layers','公司经营','B'],['shop','chip','显卡商店','G'],['monitor','monitor','集群监控','M'],['term','terminal','作业工作台','T'],['studio','lab','模型工程','L'],['academy','book','案例实训',''],['logs','log','事件日志','J'],['help','info','手册','H']].map(([a,i,l,k])=>button(a,icon(i,18)+l,'flex',l+(k?' ['+k+']':''))).join('');
+$('nav').innerHTML=[['company','layers','公司经营','B'],['shop','chip','显卡商店','G'],['monitor','monitor','集群监控','M'],['term','terminal','作业工作台','T'],['studio','lab','模型工程','L'],['field','book','工程实训','K'],['academy','layers','案例库',''],['logs','log','事件日志','J'],['help','info','手册','H']].map(([a,i,l,k])=>button(a,icon(i,18)+l,'flex',l+(k?' ['+k+']':''))).join('');
 switchTab(jobsIn(0).length?0:jobsIn(1).length?1:2);render();
 if(s.finished)show('end');
 else if(!savable)toast('无法读取本地存档，当前从第一班开始。','warn');

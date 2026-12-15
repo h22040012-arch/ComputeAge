@@ -65,6 +65,8 @@ function advise(){
   ];
   const k=Math.min(4,career.mentorTrack);
   [focus,txt]=steps[k];
+  if(gpus===32&&k!==1){focus='gpus:1280';txt='现在每卡要 82.5 GB，超过 80 GB。切到 1280 卡，比较优化器状态分摊后的差值。';}
+  if(k===4&&policy!=='pack'){focus='policy:pack';txt='先切回紧凑放置，检查扩展效率和预计交付时间。';}
   if(k>1&&gpus!==1280){focus='gpus:1280';txt='先回到 1280 卡，这样可以在相同规模下比较放置策略。';}
   label='首单实训　0'+(k+1)+' / 06';go=focus;stop=true;
  }else if(career.tour&&demo?.status==='running'&&career.mentorTrack<6){
@@ -74,12 +76,15 @@ function advise(){
   go=focus=tab===0?'job:J104':'tab:0';stop=true;label='首单实训';txt='你可以自由调度。想继续首单练习，点这里回到「极光 70B」。';
  }else if(ready(j)){
   const p=preview();go='details';
-  if(!p.ok)txt=p.waitable?p.reason+'。可以提交排队，等待期间仍会消耗交付时间。':p.reason+'。点这里比较各档位。';
+  if(p.mem>80){
+   const feasible=j.options.find(n=>Sim.preview(s,j.id,n,policy,pref,cp).mem<=80);
+   txt='每卡超出 '+fixed(p.mem-80,2)+' GB。点此展开「核算显存」，比较 '+gpus+' 卡与 '+feasible+' 卡的优化器状态。';
+  }else if(!p.ok)txt=p.waitable?p.reason+'。可以提交排队，等待期间仍会消耗交付时间。':p.reason+'。点这里比较各档位。';
   else txt=p.tip+(speed?' 打开高级设置，对比不同资源档位。':' 可提交作业或按空格推进时钟。');
  }else if(!speed){txt='时钟已暂停。按空格继续；进入「作业工作台」可用 squeue 检查已提交的作业。';go='term';}
  else if(jobsIn(0).some(ready)){txt='仍有客户工单未处理。对照截止时间和空位，先安排交付余量最小的任务。';go='tab:0';}
  else{txt='先让任务运行。点这里看看自营公司如何通过云算力出租和 AI 服务赚取收入。';go='company';}
- put('advice',`<div class="ca-name"><b>林澈</b><small>${label}</small>${stop?button('dismissTour','跳过','ca-skip','跳过首单实训，保留日常指导'):''}</div>`+button(go,`<span>${txt}</span>`,'ca-tip','执行指导中的下一步'));
+ put('advice',`<div class="ca-name"><b>林澈</b><small>${label}</small>${button('field','实训 ↗','ca-training','故障工单与工程带教 [K]')}${stop?button('dismissTour','跳过','ca-skip','跳过首单实训，保留日常指导'):''}</div>`+button(go,`<span>${txt}</span>`,'ca-tip','执行指导中的下一步'));
  if(focus)document.querySelector('#shell [data-a="'+focus+'"]:not(#advice button)')?.classList.add('ca-next');
 }
 const lessons=[

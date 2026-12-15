@@ -1,0 +1,64 @@
+.co-root .co-filters{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:10px}
+.co-filters>b{color:var(--mint);font:600 14px var(--num);white-space:nowrap}
+.co-root .co-filters :is(input,select),.ed-lab :is(input,select,textarea){background:#0c151a;border:1px solid #385059;border-radius:5px;color:#d5e6ed;font:13px/1.4 'Segoe UI','Microsoft YaHei UI',sans-serif;min-width:0;max-width:100%;padding:6px 8px;outline-color:var(--mint);height:33px}
+.co-root .co-filters input{flex:1.6;min-width:120px}
+.co-root .co-filters select{flex:1;min-width:103px;margin:0}
+.co-root .co-shop{grid-template-columns:1.06fr 1.24fr 1fr}
+.co-root .co-catalog{display:block;position:relative;overflow:auto;height:clamp(358px,41vh,468px);overscroll-behavior:contain;scrollbar-color:#435d65 #121d21;scrollbar-width:thin;padding-right:4px}
+.co-root .co-catalog .co-btn{width:100%;white-space:normal;gap:3px;padding:8px 11px;margin-bottom:6px}
+.co-root .co-catalog .co-btn div{gap:6px}.co-root .co-catalog .co-btn div>*:last-child{white-space:nowrap}
+.co-root .co-catalog strong{font-size:14px}.co-root .co-catalog b{font-size:14px}
+.co-root .co-catalog .co-picked{background:#173c35;border-color:var(--mint)}
+.co-root .co-catalog .co-picked strong{color:var(--mint)}
+.co-vendor{font:600 10px var(--num);color:#a9dc99;letter-spacing:.02em}
+.co-vendor[data-brand=AMD]{color:#ff977c}.co-vendor[data-brand=Intel]{color:#83c9ff}
+.co-root .co-single{background:radial-gradient(ellipse at 75% 80%,#29404a,#0b191e 62%),#122028;position:relative;isolation:isolate;min-height:110px}
+.co-root .co-rack-art.co-single strong{font-size:18px;width:46%;line-height:1.15}
+.co-root .co-rack-art.co-single span{font-size:10px}
+.co-root .co-rack-art.co-single{padding:11px 13px}
+.co-gpu-art{width:60%;position:absolute;right:1%;bottom:12%;transform:rotate(-7deg);filter:drop-shadow(0 10px 5px #000a);z-index:-1}
+.co-root .co-product .co-line>b{font-size:14px}
+.co-root .co-product .co-line>span{min-width:max-content}
+.co-root .co-art-actions{border-top:1px solid #34464c;margin-top:5px;padding-top:4px}
+.co-ref{font-size:12px;color:#94aeb9;overflow-wrap:anywhere}
+.co-ref summary{cursor:pointer;padding:4px 0}
+.co-ref span,.ed-source code{user-select:text;display:block;font:12px/1.6 Consolas,monospace;background:#0d181e;padding:5px;overflow-wrap:anywhere;color:#9fccc8}
+.co-root .co-racklist{max-height:135px;overflow:auto}
+.co-root .co-mixes{max-height:270px;overflow:auto;scrollbar-width:thin;padding-right:4px}
+.co-root .co-mix>div:first-child{width:30%;min-width:61px;overflow-wrap:anywhere}
+.co-root .co-mix>div:first-child b{font-size:14px}
+.co-root .co-pricing:not(.co-token){grid-template-columns:minmax(82px,1.4fr) repeat(4,minmax(0,1fr));max-height:235px;overflow:auto}
+.co-root .co-pricing b{font-size:14px;overflow-wrap:anywhere}
+.co-root .co-empty{display:grid;gap:10px;place-content:center;min-height:242px}
+.co-root .co-compare{border:1px solid #324e55;border-radius:7px;background:#111e24;display:flex;gap:9px;align-items:center;margin-top:10px;padding:9px 14px;justify-content:space-between;flex-wrap:wrap}
+.co-compare span{font-size:12px;color:var(--cc)}.co-compare b{display:block;font:500 14px/1.6 var(--ct);color:#ffca84}.co-compare b+b{color:var(--mint)}
+@container(max-width:950px){.co-root .co-shop{grid-template-columns:1fr 1.1fr 1fr}.co-root .co-catalog .co-btn{padding:8px 6px}.co-root .co-filters select{min-width:95px;padding:5px}.co-root .co-vendor{display:none}.co-root .co-service .co-stretch .co-btn{padding:0 4px}}
+@container(max-width:805px){.co-root .co-shop{grid-template-columns:1fr}.co-root .co-catalog{height:230px}.co-root .co-rack-art.co-single{min-height:153px}.co-root .co-gpu-art{max-width:268px}}
+.ed-lab{font:13px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#c4d6dc;container-type:inline-size}
+.ed-tabs,.ed-actions,.ed-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ed-tabs{padding-bottom:14px}.ed-tabs>b{margin-left:auto;color:var(--mint)}
+#content .ed-lab button:not([aria-label]){background:#192d36;color:#c0d6dd;border:1px solid #36505a;border-radius:6px;padding:7px 13px;font-size:13px;min-height:32px}
+#content .ed-lab button:is(.ed-on,:hover):not([aria-label]){color:#8bf2d6;background:#193a3a;border-color:#438479}
+#content .ed-lab button.ed-hot:not([aria-label]){color:#072622;background:var(--mint);border-color:var(--mint);font-weight:700}
+#content .ed-lab button.ed-hot:hover{filter:brightness(1.1)}
+.ed-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+.ed-grid section,.ed-card{border:1px solid #324852;border-radius:8px;background:linear-gradient(125deg,#192b33,#122128);padding:15px 18px;min-width:0}
+.ed-grid aside{display:grid;gap:10px;min-width:0}.ed-coach:empty{display:none}
+.ed-lab h2{color:#f1f6f7;font-size:20px;margin:4px 0}
+.ed-lab p{font-size:13px;color:#b7ccd3;line-height:1.65;margin:5px 0 12px}
+.ed-lab small,.ed-lab summary{color:#88dcca;font-size:13px}
+.ed-lab summary{cursor:pointer}.ed-lab details{padding:10px 15px}.ed-lab details p{margin:7px 0}
+.ed-lab label,.ed-stat{display:grid;gap:4px;flex:1;min-width:0;color:#aac1c9;font-size:12px}
+.ed-lab select{width:100%}.ed-row{margin:11px 0}
+.ed-stat b{color:#f3fafb;font:600 15px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+.ed-meter{display:flex;height:7px;border-radius:5px;overflow:hidden;background:#344955;margin-top:16px}
+.ed-meter i{background:#79dac0}.ed-meter i+i{background:#83acd7}.ed-meter i+i+i{background:#efbc79}
+.ed-lab textarea,.ed-lab pre{display:block;width:100%;font:13px/19px Consolas,"Microsoft YaHei UI",monospace;background:#0a151b;padding:11px;color:#d6e4ed;border:1px solid #2c444c;border-radius:6px;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;resize:vertical;tab-size:2}
+.ed-lab pre{color:#99e0d0;max-height:160px;overflow:auto}
+.ed-rule{margin:7px 0;color:#efbc79}.ed-rule.yes{color:#bdd8cf}.ed-actions{margin-top:13px}
+.ed-lab [role=status]:not(:empty){display:block;margin-top:10px;color:#e9f5f1}
+.ed-stale :is(pre,.ed-rule,[data-ed=locate]){display:none}
+#content .ed-lab .ca-coach{display:block;min-height:110px;padding:12px 29px 12px 94px;line-height:1.6}
+#content .ed-lab .ca-coach img{width:85px;top:9px}
+#content .ed-lab .ca-coach b{display:block;margin-bottom:3px}
+@container(max-width:820px){.ed-grid{grid-template-columns:minmax(0,1fr)}.ed-tabs{gap:5px}.ed-grid section{padding:12px}}
